@@ -1,0 +1,61 @@
+/* Left Off — Android layout. Loaded after the app's own styles. */
+/* the app's own color runs behind the status bar and gesture bar */
+html.android, html.android body { background: var(--panel); }
+html.android body {
+  height: 100dvh;
+  /* keep content clear of the status bar and gesture bar (Android draws edge to edge) */
+  padding: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px)) 0
+           max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
+}
+html.android .widget { height: 100%; width: 100%; border: 0; border-radius: 0; }
+html.android .topstrip { border-radius: 0; padding-right: 140px; }
+html.android .ovl { border-radius: 0; }
+html.android #searchOv { border-radius: 0; }
+
+/* touch: no hover-only controls, bigger hit targets */
+html.android .ck-grip { display: none; }
+html.android .winbtn { width: 30px; height: 30px; top: 2px; }
+html.android #searchBtn { right: 62px; }   /* takes the minimize button's spot (no compact mode on phones) */
+html.android body.searching .topstrip { padding-right: 100px; }
+html.android .topstrip { height: 36px; }
+html.android main { padding-top: 38px; }
+
+/* snip viewer */
+.m-imgview { position: fixed; inset: 0; z-index: 100; background: rgba(0, 0, 0, .92); display: flex; align-items: center; justify-content: center; }
+.m-imgview img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.m-imgview button { position: absolute; top: max(env(safe-area-inset-top, 0px), 12px); right: 12px; width: 40px; height: 40px; border-radius: 50%;
+  border: 0; background: rgba(255, 255, 255, .15); color: #fff; font-size: 18px; }
+
+/* phone layout: board only, column tabs as a slim bottom bar (tap area = what you see) */
+html.android .bclock, html.android .ts-clock { display: none !important; }
+html.android #bCols.m-tabbar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 0;
+  padding: 3px 10px 8px; border-top: 1px solid var(--border); background: var(--panel); flex: none; }
+html.android .m-tabbar .bcol { height: 22px; padding: 0; border: 0; border-radius: 7px; background: none; color: var(--muted);
+  font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 4px; }
+html.android .m-tabbar .bcol .n { font-size: 10px; font-weight: 600; margin: 0; }
+html.android .m-tabbar .bcol.active { background: var(--accent); color: var(--on-accent); }
+html.android .m-tabbar .bcol.drop { background: var(--accent2, var(--accent)); color: var(--on-accent); }
+
+/* Share → Left Off sheet */
+.m-share { position: fixed; inset: 0; z-index: 90; background: rgba(0, 0, 0, .45); display: flex; align-items: flex-end; }
+.m-share-card { width: 100%; max-height: 80dvh; overflow: auto; box-sizing: border-box; background: var(--menu); color: var(--text);
+  border-radius: 18px 18px 0 0; padding: 14px 14px max(16px, env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 10px; }
+.ms-top { display: flex; align-items: center; justify-content: space-between; }
+.ms-h { font-size: 16px; font-weight: 800; }
+.ms-x, .ms-back { width: 40px; height: 40px; border: 0; border-radius: 10px; background: var(--panel2); color: var(--text); font-size: 16px; flex: none; }
+.ms-prev { display: flex; gap: 10px; align-items: center; padding: 8px; border-radius: 12px; background: var(--panel2); }
+.ms-prev img { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; flex: none; }
+.ms-pt { min-width: 0; } .ms-t { font-size: 14px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.ms-s { font-size: 11px; color: var(--muted); }
+.ms-lbl { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--muted); font-weight: 700; }
+.ms-lbl select { height: 44px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel2); color: var(--text); padding: 0 10px; font-size: 15px; }
+.ms-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .ms-choices .btn { height: 48px; font-size: 15px; }
+.ms-sub { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; }
+.ms-list { display: flex; flex-direction: column; gap: 4px; }
+.ms-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 48px; padding: 0 12px; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--panel2); color: var(--text); font: inherit; font-size: 15px; text-align: left; }
+.ms-row span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ms-main { border-color: var(--accent); font-weight: 700; }
+.ms-col { font-size: 11px; color: var(--muted); flex: none; }
+.ms-sep { font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); margin: 6px 2px 0; }
+

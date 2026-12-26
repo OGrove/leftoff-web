@@ -1,0 +1,5 @@
+/* Left Off — browser version extras */
+.web-a2hs{position:fixed;left:10px;right:10px;bottom:calc(64px + env(safe-area-inset-bottom));z-index:9998;display:flex;gap:10px;align-items:flex-start;
+  padding:10px 12px;border-radius:12px;background:var(--panel,#2a211b);color:var(--text,#eee);border:1px solid var(--accent,#f59e0b);
+  box-shadow:0 6px 24px rgba(0,0,0,.45);font-size:13px;line-height:1.4}
+.web-a2hs span{flex:1}.web-a2hs button{background:none;border:0;color:var(--muted,#aaa);font-size:16px;cursor:pointer;padding:0 2px}
