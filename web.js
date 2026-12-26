@@ -6,7 +6,7 @@
   'use strict';
   const CLIENT = window.__loWebClient || '';
   const SCOPE = 'openid email https://www.googleapis.com/auth/drive';
-  let tok = null, exp = 0;
+  let tok = null, exp = 0, needConsent = false;
   try { const s = JSON.parse(sessionStorage.getItem('lo_web_tok') || 'null'); if (s && s.exp > Date.now()) { tok = s.tok; exp = s.exp; } } catch (e) {}
 
   // load Google's script early, so a tap on "Sign in" can open its window right away (Safari blocks late pop-ups)
@@ -31,13 +31,18 @@
         client_id: CLIENT, scope: SCOPE,
         callback: r => {
           if (r.error) { rej(Object.assign(new Error(r.error_description || r.error), { code: r.error })); return; }
+          // Google lets people untick the Drive box on its consent screen; without it nothing can sync
+          if (!google.accounts.oauth2.hasGrantedAllScopes(r, 'https://www.googleapis.com/auth/drive')) {
+            needConsent = true; try { google.accounts.oauth2.revoke(r.access_token, () => {}); } catch (e) {}
+            rej(Object.assign(new Error('Google didn\'t give Left Off access to Drive. Tap Sign in with Google again and tick the box for Google Drive.'), { code: 'scope' })); return; }
+          needConsent = false;
           tok = r.access_token; exp = Date.now() + ((+r.expires_in || 3600) - 60) * 1000;
           try { sessionStorage.setItem('lo_web_tok', JSON.stringify({ tok, exp })); } catch (e) {}
           res(tok);
         },
         error_callback: e => rej(Object.assign(new Error(e && e.type === 'popup_closed' ? 'cancelled' : (e && e.type) || 'cancelled'), { code: 'cancelled' })),
       });
-      client.requestAccessToken(hint ? { prompt: '', login_hint: hint } : { prompt: 'consent' });
+      client.requestAccessToken(hint && !needConsent ? { prompt: '', login_hint: hint } : { prompt: 'consent', login_hint: hint || undefined });
     });
   }
   async function token(interactive) {
@@ -48,7 +53,7 @@
   }
   async function signOut() {
     try { if (tok && window.google && google.accounts) google.accounts.oauth2.revoke(tok, () => {}); } catch (e) {}
-    tok = null; exp = 0; try { sessionStorage.removeItem('lo_web_tok'); } catch (e) {}
+    tok = null; exp = 0; needConsent = true; try { sessionStorage.removeItem('lo_web_tok'); } catch (e) {}
   }
   window.loWebAuth = { token, signOut };
 

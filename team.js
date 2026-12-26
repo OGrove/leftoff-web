@@ -42,6 +42,8 @@
       if (phone) { try { const p = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.DriveAuth; if (p && p.clear) await p.clear({ token: t }); } catch (e) {} }
       return api(url, opt, false); }
     if (r.status === 401) { G.on = false; G.err = 'Google needs you to sign in again.'; }
+    if (r.status === 403 && web) { try { const t2 = await r.clone().text(); if (/insufficient.*scope/i.test(t2)) { await window.loWebAuth.signOut(); G.on = false;
+      throw Object.assign(new Error('Google didn\'t give Left Off access to Drive. Tap Sign in with Google again and tick the box for Google Drive.'), { code: 'scope' }); } } catch (e) { if (e.code === 'scope') throw e; } }
     if (!r.ok) { let m = ''; try { m = (await r.json()).error.message; } catch (e) {}
       throw Object.assign(new Error(`Drive ${r.status}${m ? ': ' + m : ''}`), { status: r.status }); }
     return r;
@@ -57,7 +59,7 @@
       else if (phone) { const t0 = await token(true); try { await whoAmI(); } catch (e) { const p = Capacitor.Plugins.DriveAuth; if (p.clear) await p.clear({ token: t0 }); await token(true); } }
       else { const r = await ipcRenderer.invoke('g-signin'); if (!r || r.error) { toast(r && r.error === 'cancelled' ? 'Sign-in cancelled' : 'Sign-in failed' + (r && r.error ? ': ' + r.error : '')); return false; } }
       await whoAmI(); G.on = true; G.err = ''; toast('Signed in as ' + G.email); renderShareUI(); teamPoll(true); return true;
-    } catch (e) { G.err = String(e.message || e); renderShareUI(); toast('Sign-in failed'); return false; }
+    } catch (e) { G.err = String(e.message || e); renderShareUI(); toast(e.code === 'scope' ? 'Tick the Google Drive box when signing in' : e.code === 'cancelled' ? 'Sign-in cancelled' : 'Sign-in failed'); return false; }
   }
   async function signOut() {
     if (web) await window.loWebAuth.signOut(); else if (!phone) await ipcRenderer.invoke('g-signout');
