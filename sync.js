@@ -246,7 +246,7 @@ async function applyMerged(m){
   pushMine();
 }
 function refreshAll(){
-  const r=document.documentElement.style;r.setProperty('--ui',state.ui);r.setProperty('--display-font',state.font);
+  const r=document.documentElement.style;r.setProperty('--ui',state.ui);r.setProperty('--display-font',state.font);if(typeof applyUi==='function')applyUi();
   applyTheme();renderSwatches();
   $('#fmt24').checked=state.clock24;$('#volume').value=state.volume;$('#uiRange').value=state.ui;
   $('#logoSelect').value=state.logo;$('#accentColor').value=state.accent;$('#opacityRange').value=state.opacity;

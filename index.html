@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="assets/logo.png">
 <link rel="icon" href="assets/logo.png">
 <link rel="manifest" href="manifest.webmanifest">
-<script>window.__loWeb=true;window.__loWebClient="154076454253-qm8mjefe9pveinkbsbjssn95c1b7ua42.apps.googleusercontent.com";window.__loVersion="web-83";window.__loDesktopBuild=83;</script>
+<script>window.__loWeb=true;window.__loWebClient="154076454253-qm8mjefe9pveinkbsbjssn95c1b7ua42.apps.googleusercontent.com";window.__loVersion="web-84";window.__loDesktopBuild=84;</script>
 <script src="platform.js"></script>
 <script src="web.js"></script>
 
@@ -28,7 +28,7 @@
   button,input,select,textarea{font-family:inherit}
   body.font-all{font-family:var(--display-font),system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
   body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--text);
-    user-select:none;font-size:calc(15px*var(--ui))}
+    user-select:none;font-size:15px}
   /* whole widget is a draggable panel */
   .widget{
     position:relative; height:100vh; width:100vw;
@@ -36,6 +36,8 @@
     overflow:hidden; display:flex; flex-direction:column; cursor:default;
   }
   .widget.moving{cursor:grabbing}
+  html.zoomed .widget{height:calc(100vh / var(--z,1));width:calc(100vw / var(--z,1))}
+  html.zoomed.android body{height:calc(100dvh / var(--z,1))}   /* phone/web text size uses CSS zoom, which also scales vh */
   .widget.dragoff{outline:2px solid var(--accent)}
 
   .logo{position:absolute;top:6px;right:9px;width:46px;height:46px;object-fit:contain;
@@ -867,10 +869,9 @@
       <div class="sec-title">Volume</div>
       <input type="range" id="volume" min="0" max="1" step="0.05" value="0.9">
 
-      <div class="sec-title">Widget size</div>
-      <input type="range" id="sizeRange" min="160" max="700" step="10" value="340">
-      <div class="sec-title">Text scale</div>
-      <input type="range" id="uiRange" min="0.55" max="1.8" step="0.05" value="1">
+      <input type="range" id="sizeRange" min="160" max="700" step="10" value="340" style="display:none">
+      <div class="sec-title">Text size <span id="uiPct" style="text-transform:none;letter-spacing:0;font-weight:500"></span></div>
+      <input type="range" id="uiRange" min="0.7" max="1.6" step="0.05" value="1">
 
       <div class="sec-title">Desktop notifications</div>
       <div class="toggle-line"><span>Desktop notifications <small class="set-sub">a Windows pop-up when an alarm or timer rings (this device)</small></span>
@@ -972,6 +973,7 @@ let state=JSON.parse(localStorage.getItem(LS)||'null')||{clock24:false,font:'sys
   timerSound:'Chime (built-in)',defaultAlarmSound:'Beeps (built-in)',alarms:[],history:[]};
 // fill in any missing keys for older saved states
 state.logo='assets/seal.png';   // the wax seal is the only corner logo now
+if(!state.uiZoom){state.uiZoom=true;state.ui=1;}   // text size became page zoom (build 84): start everyone at 100%
 if(!state.rebrand1){state.rebrand1=true;if(state.logo==='assets/logo.png')state.logo='assets/seal.png';} // Left Off rebrand: wax-seal corner logo
 if(state.accent===undefined)state.accent='#6c8cff';
 if(state.opacity===undefined)state.opacity=0.72;
@@ -1244,7 +1246,12 @@ ipcRenderer.invoke('is-store').then(st=>{if(!st)return;const t=$('#loginToggle')
     b.textContent='Open Startup settings';b.onclick=()=>ipcRenderer.send('set-login',true);t.closest('.switch').replaceWith(b);}}).catch(()=>{});
 $('#loginToggle').onchange=e=>{ipcRenderer.send('set-login',e.target.checked);toast(e.target.checked?'Will start with Windows':'Auto-start off');};
 $('#volume').oninput=e=>{state.volume=+e.target.value;save();};
-$('#uiRange').oninput=e=>{state.ui=+e.target.value;document.documentElement.style.setProperty('--ui',state.ui);save();};
+// Text size = page zoom: everything grows together (most sizes are fixed px, so scaling only the base font just moved the spacing)
+function applyUi(){const z=Math.min(1.6,Math.max(0.7,+state.ui||1));document.documentElement.style.setProperty('--ui',1);
+  const css=()=>{const d=document.documentElement;d.style.zoom=z;d.style.setProperty('--z',z);d.classList.toggle('zoomed',z!==1);};
+  try{if(!window.__loPhone){require('electron').webFrame.setZoomFactor(z);document.documentElement.style.zoom='';}else css();}catch(e){css();}
+  const p=$('#uiPct');if(p)p.textContent=Math.round(z*100)+'%';}
+$('#uiRange').oninput=e=>{state.ui=+e.target.value;applyUi();save();};
 $('#sizeRange').oninput=e=>{state.size=+e.target.value;ipcRenderer.send('set-size',{width:state.size,height:Math.round(state.size*0.85)});save();};
 // Desktop notifications: an on/off switch for this device (the browser permission can only be granted, never taken back, so the switch is ours)
 const notifOn=()=>state.notify!==undefined?!!state.notify:!!(window.Notification&&Notification.permission==='granted');
@@ -1381,7 +1388,7 @@ const within=(p,ms)=>Promise.race([Promise.resolve(p).catch(e=>logErr('init asyn
   step('clock',()=>{buildClock();buildBoardClock();tickClock(true);loop();});
   await within(openDB(),5000);let assets=[];try{assets=await within(allAssets(),5000)||[];}catch(e){logErr('assets',e);}
   for(const a of assets){if(a.kind==='font'){try{await registerFont(a.id,a.name,a.blob);}catch(e){}}else if(a.kind==='sound'){sounds[a.id]={name:a.name,url:URL.createObjectURL(a.blob)};}}
-  document.documentElement.style.setProperty('--ui',state.ui);
+  applyUi();
   document.documentElement.style.setProperty('--display-font',state.font);
   if(state.fontAll===undefined)state.fontAll=true;document.body.classList.toggle('font-all',!!state.fontAll);
   $('#fontAll').checked=!!state.fontAll;$('#fontAll').onchange=e=>{state.fontAll=e.target.checked;document.body.classList.toggle('font-all',state.fontAll);save();};
