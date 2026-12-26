@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="assets/logo.png">
 <link rel="icon" href="assets/logo.png">
 <link rel="manifest" href="manifest.webmanifest">
-<script>window.__loWeb=true;window.__loWebClient="154076454253-qm8mjefe9pveinkbsbjssn95c1b7ua42.apps.googleusercontent.com";window.__loVersion="web-76";window.__loDesktopBuild=76;</script>
+<script>window.__loWeb=true;window.__loWebClient="154076454253-qm8mjefe9pveinkbsbjssn95c1b7ua42.apps.googleusercontent.com";window.__loVersion="web-80";window.__loDesktopBuild=80;</script>
 <script src="platform.js"></script>
 <script src="web.js"></script>
 
@@ -154,7 +154,7 @@
   .gp-exe-sel{flex:1;min-width:0}
   #placeCard{width:100%;margin:8px 0 0}
   body.compact .view > :first-child{margin-right:28px}
-  body.compact .clock-time{font-size:40px;margin-top:0}
+  body.compact .clock-time{font-size:40px;margin-top:0;transform:none!important;opacity:1!important}  /* compact always shows the clock, even if the page was scrolled */
   body.compact .compact-now{display:block}
   .clock-todos{margin-top:16px;padding-top:12px;border-top:1px solid var(--border)}
 
@@ -702,7 +702,7 @@
   <div class="theme-stripe" id="themeStripe"></div>
   <div class="topstrip" id="topStrip"><span class="ts-clock" id="tsClock"></span><span class="ts-game" id="tsGame"></span>
     <input id="searchIn" class="ts-search" type="text" placeholder="Search cards, steps, notes, links…" maxlength="80" spellcheck="false"></div>
-  <img class="logo" id="logoBtn" src="assets/logo.png" title="Settings" draggable="false" decoding="async">
+  <img class="logo" id="logoBtn" src="assets/logo.png" title="Settings (tap again to go back)" draggable="false" decoding="async">
   <button class="winbtn" id="compactBtn" title="Compact view">–</button>
   <button class="winbtn" id="searchBtn" title="Search everything (Ctrl+F)" aria-label="Search"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
   <button class="winbtn" id="placeBtn" title="Where you left off" aria-label="Where you left off"><svg width="12" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button>
@@ -873,7 +873,7 @@
         </div>
       </div>
       <div class="sec-title">Behavior</div>
-      <div class="toggle-line"><span>Ask to save my place (compact, quit, timer)</span>
+      <div class="toggle-line"><span>Ask to save my place (quit, timer)</span>
         <label class="switch"><input type="checkbox" id="askPlace"><span class="slider"></span></label></div>
       <div class="toggle-line"><span>Wax-seal stamp when a card is done</span>
         <label class="switch"><input type="checkbox" id="celebrate"><span class="slider"></span></label></div>
@@ -979,8 +979,13 @@ function show(tab){curTab=tab;if(tab==='board'&&typeof renderBoard==='function'&
   const want=tab!=='clock';if(want!==lastInteractive){lastInteractive=want;interactive(want);}
 }
 $$('.nav button').forEach(b=>b.onclick=()=>show(b.dataset.tab));
-$('#logoBtn').onclick=()=>show('settings');
-$('#settingsBack').onclick=()=>show('clock');
+/* the logo toggles Settings: open it, and tap again (or ‹) to go back to where you were, scrolled to the same spot */
+let beforeSettings=null;
+function leaveSettings(){const b=beforeSettings||{tab:'clock',top:0};beforeSettings=null;show(b.tab);
+  const sc=document.querySelector('main .scroll');if(sc)requestAnimationFrame(()=>{sc.scrollTop=b.top;});}
+$('#logoBtn').onclick=()=>{if(curTab==='settings'){leaveSettings();return;}
+  const sc=document.querySelector('main .scroll');beforeSettings={tab:curTab,top:sc?sc.scrollTop:0};show('settings');if(sc)sc.scrollTop=0;};
+$('#settingsBack').onclick=leaveSettings;
 
 /* ---------- clock ---------- */
 const clk={hm:null,sec:null,ap:null,last:{hm:'',sec:'',ap:'',day:-1,min:-1}};
@@ -1315,14 +1320,14 @@ ipcRenderer.on('size-changed',(_e,b)=>{state.size=b.width;$('#sizeRange').value=
 
 /* compact view */
 let tabBeforeCompact='clock';
-$('#compactBtn').onclick=()=>{const c=document.body.classList.contains('compact');
-  if(!c&&typeof savePlacePrompt==='function')savePlacePrompt('compact',()=>ipcRenderer.send('toggle-compact'));else ipcRenderer.send('toggle-compact');};
+$('#compactBtn').onclick=()=>ipcRenderer.send('toggle-compact');   // shrinking never asks to save your place (only quitting does)
 $('#widget').addEventListener('dblclick',e=>{if(document.body.classList.contains('compact')&&!e.target.closest('button'))ipcRenderer.send('toggle-compact');});
 ipcRenderer.on('compact-changed',(_e,on)=>{
   const was=document.body.classList.contains('compact');
   document.body.classList.toggle('compact',on);
   const b=$('#compactBtn');b.textContent=on?'□':'–';b.title=on?'Expand (or double-click the widget)':'Compact view';
-  if(on&&!was){tabBeforeCompact=curTab;show('clock');}
+  if(on&&!was){tabBeforeCompact=curTab;show('clock');
+    const sc=document.querySelector('main .scroll');if(sc)sc.scrollTop=0;const bs=document.body.style;bs.setProperty('--sp','0');bs.setProperty('--st','0');document.body.classList.remove('scrolled');}
   else if(!on&&was){show(tabBeforeCompact||'clock');}
 });
 
