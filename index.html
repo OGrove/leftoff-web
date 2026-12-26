@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="assets/logo.png">
 <link rel="icon" href="assets/logo.png">
 <link rel="manifest" href="manifest.webmanifest">
-<script>window.__loWeb=true;window.__loWebClient="154076454253-qm8mjefe9pveinkbsbjssn95c1b7ua42.apps.googleusercontent.com";window.__loVersion="web-80";window.__loDesktopBuild=80;</script>
+<script>window.__loWeb=true;window.__loWebClient="154076454253-qm8mjefe9pveinkbsbjssn95c1b7ua42.apps.googleusercontent.com";window.__loVersion="web-83";window.__loDesktopBuild=83;</script>
 <script src="platform.js"></script>
 <script src="web.js"></script>
 
@@ -54,6 +54,16 @@
   body.scrolled .ts-clock,body.scrolled .ts-game{opacity:1}
   body.scrolled .logo{width:26px;height:26px;top:4px;right:19px}
   body.compact .topstrip{display:none}
+  /* normal-window style (build 82): solid window; the top bar is Windows' drag area (Snap Layouts, double-click = maximize) */
+  #maxBtn{display:none}
+  body.solid .widget{border-radius:0;border:0}
+  body.native .topstrip{-webkit-app-region:drag}
+  body.native .topstrip input,body.native .topstrip button,body.native .winbtn,body.native .logo,body.native .place-peek{-webkit-app-region:no-drag}
+  body.native .edge,body.native .grip{display:none!important}
+  body.native #maxBtn{display:flex;right:88px}
+  body.native #searchBtn{right:116px}body.native #placeBtn{right:144px}body.native #upBtn{right:172px}body.native #trekBtn{right:200px}body.native #huntBtn{right:228px}
+  body.native .topstrip{padding-right:204px}body.native.searching .topstrip{padding-right:236px}
+  body.solid .opacity-sec{display:none}
   /* search lives in the top strip; results drop down under it */
   .ts-search{display:none;flex:1 1 140px;min-width:110px;height:24px;padding:0 10px;border-radius:7px;background:var(--panel2);color:var(--text);
     border:1px solid var(--accent);font:inherit;font-size:12px;outline:none;pointer-events:auto}
@@ -495,6 +505,13 @@
   .swatches{display:flex;gap:6px;margin-left:auto}
   .swatches i{width:20px;height:20px;border-radius:50%;cursor:pointer;border:2px solid transparent;display:inline-block}
   .swatches i.on{border-color:var(--text)}
+  /* any colour: a small rainbow button opens the colour picker pop-up (the picker input itself stays hidden) */
+  .spectrum{width:22px;height:22px;border-radius:50%;margin-left:6px;cursor:pointer;flex:none;padding:0;border:2px solid transparent;
+    background:conic-gradient(red,#ff0,lime,cyan,blue,#f0f,red)}
+  .spectrum.on{border-color:var(--text)}
+  #accentColor{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+  /* drop-down lists: dark text on the white list Windows draws (was white on white) */
+  select option,select optgroup{background:#fff;color:#111}
   input[type=color]{width:34px;height:26px;padding:0;border:1px solid var(--border);border-radius:6px;background:var(--panel2);cursor:pointer}
   .settings-head{display:flex;align-items:center;gap:8px;margin-bottom:4px}
   .settings-head .back{font-size:18px;cursor:pointer;color:var(--muted)}
@@ -704,6 +721,7 @@
     <input id="searchIn" class="ts-search" type="text" placeholder="Search cards, steps, notes, links…" maxlength="80" spellcheck="false"></div>
   <img class="logo" id="logoBtn" src="assets/logo.png" title="Settings (tap again to go back)" draggable="false" decoding="async">
   <button class="winbtn" id="compactBtn" title="Compact view">–</button>
+  <button class="winbtn" id="maxBtn" title="Maximize (drag the top bar to the top of the screen for Snap Layouts)">▢</button>
   <button class="winbtn" id="searchBtn" title="Search everything (Ctrl+F)" aria-label="Search"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
   <button class="winbtn" id="placeBtn" title="Where you left off" aria-label="Where you left off"><svg width="12" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button>
   <button class="sync-dot off" id="syncDot" aria-label="Sync status"></button>
@@ -828,7 +846,7 @@
       <div class="sec-title">Appearance</div>
       <div class="field"><label>Theme</label><div class="themes" id="themes"></div></div>
       <div class="toggle-line"><span>Background</span><div class="seg" id="modeSeg" role="group" aria-label="Background"><button data-m="light">Light</button><button data-m="dark">Dark</button></div></div>
-      <div class="field"><label>Corner logo</label>
+      <div class="field" style="display:none"><label>Corner logo</label>
         <select id="logoSelect">
           <option value="assets/logo.png">Textured</option>
           <option value="assets/logo-linework.png">Line-art</option>
@@ -836,9 +854,10 @@
         </select></div>
       <div class="toggle-line"><span>Accent color</span>
         <span class="swatches" id="swatches"></span>
-        <input type="color" id="accentColor" value="#6c8cff"></div>
-      <div class="sec-title">Background opacity</div>
-      <input type="range" id="opacityRange" min="0" max="1" step="0.05" value="0.72">
+        <button class="spectrum" id="accentPick" title="Pick any color…" aria-label="Pick any color"></button>
+        <input type="color" id="accentColor" value="#6c8cff" tabindex="-1" aria-hidden="true"></div>
+      <div class="opacity-sec"><div class="sec-title">Background opacity</div>
+      <input type="range" id="opacityRange" min="0" max="1" step="0.05" value="0.72"></div>
 
       <div class="sec-title">Notification sounds</div>
       <div class="drop" id="soundDrop">Drop <b>.mp3 / .wav / .ogg</b> here (or click)</div>
@@ -952,7 +971,7 @@ let state=JSON.parse(localStorage.getItem(LS)||'null')||{clock24:false,font:'sys
   logo:'assets/logo.png',accent:'#6c8cff',opacity:0.72,
   timerSound:'Chime (built-in)',defaultAlarmSound:'Beeps (built-in)',alarms:[],history:[]};
 // fill in any missing keys for older saved states
-if(state.logo===undefined)state.logo='assets/seal.png';
+state.logo='assets/seal.png';   // the wax seal is the only corner logo now
 if(!state.rebrand1){state.rebrand1=true;if(state.logo==='assets/logo.png')state.logo='assets/seal.png';} // Left Off rebrand: wax-seal corner logo
 if(state.accent===undefined)state.accent='#6c8cff';
 if(state.opacity===undefined)state.opacity=0.72;
@@ -1181,7 +1200,7 @@ async function registerFont(id,name,blob){const family='tbg_'+id;const ff=new Fo
 function renderFontSelect(){const sel=$('#fontSelect');const cur=state.font;
   const opts=[['system-ui','System default'],['Georgia','Georgia'],['"Courier New"','Courier New'],['Impact','Impact']];
   Object.values(fonts).forEach(f=>opts.push([f.family,f.name]));
-  sel.innerHTML=opts.map(([v,l])=>`<option value='${v}' ${v===cur?'selected':''}>${esc(l)}</option>`).join('');
+  sel.innerHTML=opts.map(([v,l])=>`<option value='${v}' ${v===cur?'selected':''} style='font-family:${String(v).replace(/'/g,'&#39;')}'>${esc(l)}</option>`).join('');
   sel.onchange=()=>{state.font=sel.value;document.documentElement.style.setProperty('--display-font',sel.value);save();};
   document.documentElement.style.setProperty('--display-font',cur);}
 function renderFontAssets(){const el=$('#fontAssets');const arr=Object.entries(fonts);if(!arr.length){el.innerHTML='';return;}el.innerHTML='';
@@ -1253,6 +1272,10 @@ function applyTheme(){
   r.setProperty('--accent',state.accent);r.setProperty('--on-accent',onColor(state.accent));
   // Windows passes clicks through fully transparent pixels, so never go to 0 (3/255 is invisible but still grabbable)
   r.setProperty('--panel',`rgba(${t.panel},${Math.max(state.opacity,0.012)})`);
+  if(typeof nativeWin!=='undefined'&&nativeWin){   // a real window can't be see-through: solid theme colour behind the panel
+    const hex='#'+String(t.panel).split(',').map(x=>(+x).toString(16).padStart(2,'0')).join('');
+    document.documentElement.style.background=hex;document.body.style.background=hex;r.setProperty('--panel',`rgb(${t.panel})`);
+    if(!window.__loPhone)ipcRenderer.send('bg-color',hex);}
   $('#logoBtn').src=state.logo;
   const st=$('#themeStripe');if(st){st.style.background=t.stripe||'none';st.style.display=t.stripe?'':'none';}
   $$('#modeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.m===t.mode));
@@ -1272,7 +1295,10 @@ function renderSwatches(){
     if(c.toLowerCase()===state.accent.toLowerCase())i.className='on';
     i.onclick=()=>{state.accent=c;$('#accentColor').value=c;applyTheme();renderSwatches();save();};
     el.appendChild(i);});
+  const sp=$('#accentPick');if(sp){const custom=!ACCENTS.some(c=>c.toLowerCase()===state.accent.toLowerCase());
+    sp.classList.toggle('on',custom);sp.style.boxShadow=custom?`inset 0 0 0 4px ${state.accent}`:'';}
 }
+$('#accentPick').onclick=()=>{const i=$('#accentColor');i.value=state.accent;i.click();};
 $('#logoSelect').onchange=e=>{state.logo=e.target.value;applyTheme();save();};
 $('#accentColor').oninput=e=>{state.accent=e.target.value;applyTheme();renderSwatches();save();if(typeof syncGames==='function')syncGames();};
 $('#opacityRange').oninput=e=>{state.opacity=+e.target.value;applyTheme();save();};
@@ -1292,6 +1318,7 @@ $('#opacityRange').oninput=e=>{state.opacity=+e.target.value;applyTheme();save()
   grip.addEventListener('pointerdown',e=>{e.stopPropagation();begin(e,'resize');});
   document.querySelectorAll('.edge').forEach(ed=>ed.addEventListener('pointerdown',e=>{e.stopPropagation();begin(e,'resize:'+ed.dataset.dir);}));
   widget.addEventListener('pointerdown',e=>{
+    if(document.body.classList.contains('native'))return;   // big window: drag the top bar (Windows handles it, with Snap Layouts)
     if(e.target.closest(INTERACTIVE))return;
     // let the scrollbar work in scrollable views
     const sc=e.target.closest('.scroll');if(sc&&e.clientX>sc.getBoundingClientRect().left+sc.clientWidth)return;
@@ -1320,11 +1347,17 @@ ipcRenderer.on('size-changed',(_e,b)=>{state.size=b.width;$('#sizeRange').value=
 
 /* compact view */
 let tabBeforeCompact='clock';
-$('#compactBtn').onclick=()=>ipcRenderer.send('toggle-compact');   // shrinking never asks to save your place (only quitting does)
+$('#compactBtn').onclick=()=>ipcRenderer.send('toggle-compact');
+$('#maxBtn').onclick=()=>ipcRenderer.send('toggle-max');
+let nativeWin=false;
+ipcRenderer.on('native-mode',(_e,on)=>{nativeWin=!!on;document.body.classList.toggle('solid',nativeWin);
+  document.body.classList.toggle('native',nativeWin&&!document.body.classList.contains('compact'));applyTheme();});
+ipcRenderer.on('max-changed',(_e,on)=>{const b=$('#maxBtn');b.textContent=on?'❐':'▢';b.title=on?'Restore size':'Maximize (drag the top bar to the top of the screen for Snap Layouts)';});   // shrinking never asks to save your place (only quitting does)
 $('#widget').addEventListener('dblclick',e=>{if(document.body.classList.contains('compact')&&!e.target.closest('button'))ipcRenderer.send('toggle-compact');});
 ipcRenderer.on('compact-changed',(_e,on)=>{
   const was=document.body.classList.contains('compact');
   document.body.classList.toggle('compact',on);
+  document.body.classList.toggle('native',nativeWin&&!on);
   const b=$('#compactBtn');b.textContent=on?'□':'–';b.title=on?'Expand (or double-click the widget)':'Compact view';
   if(on&&!was){tabBeforeCompact=curTab;show('clock');
     const sc=document.querySelector('main .scroll');if(sc)sc.scrollTop=0;const bs=document.body.style;bs.setProperty('--sp','0');bs.setProperty('--st','0');document.body.classList.remove('scrolled');}
